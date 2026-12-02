@@ -1,14 +1,17 @@
 # DCA Tracker
 
-A tiny command-line tool to log crypto buys and see your average entry price and PnL.
-No API keys, no dependencies: just Python 3.9+.
+A tiny command-line tool to log crypto buys and sells and see your average entry
+price, realized PnL and unrealized PnL. No API keys, no dependencies: just Python 3.9+.
 
 ## Usage
 
 ```bash
-# log a buy: coin (CoinGecko ID), amount in USD, buy price
-python dca_tracker.py add bitcoin 100 95000
-python dca_tracker.py add bitcoin 100 88000
+# log a buy: coin (CoinGecko ID), USD value, price
+python dca_tracker.py buy bitcoin 100 95000
+python dca_tracker.py buy bitcoin 100 88000
+
+# log a sell: coin, USD value received, price
+python dca_tracker.py sell bitcoin 50 100000
 
 # show positions with live prices
 python dca_tracker.py report
@@ -17,18 +20,25 @@ python dca_tracker.py report
 Example output:
 
 ```
-coin         invested   avg price         now     PnL $   PnL %
-bitcoin        200.00    91428.57    97000.00     12.19    6.1%
+coin                held   avg price         now  unreal $    real $
+bitcoin         0.002081    91428.57    97000.00     11.60      4.51
+
+Total realized PnL: $4.51
 ```
 
-Trades are stored locally in `trades.csv`.
+Trades are stored locally in `trades.csv`. Older files without the `side` column
+still work: those rows are treated as buys. (`add` was renamed to `buy`.)
 
 ## How it works
 
-For each coin the tracker sums USD spent and coin quantity bought
-(`usd / price` per trade), so the average price is weighted by quantity,
-which is how real DCA cost basis works. Current prices come from the public
-CoinGecko API.
+Trades are replayed in order using the **average-cost method**:
+
+- a buy adds `usd / price` coins and `usd` to the cost basis
+- a sell removes coins at the current average price; the difference between
+  the sale proceeds and that cost is the realized PnL
+- unrealized PnL is the remaining position valued at the live CoinGecko price
+
+Selling more than you hold is rejected.
 
 ## Tests
 
@@ -40,5 +50,5 @@ pytest
 ## Ideas
 
 - Export a PnL chart
-- Support selling and realized PnL
+- Support fees
 - Add other price sources
